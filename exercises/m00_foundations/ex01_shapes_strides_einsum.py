@@ -36,14 +36,21 @@
 
 from __future__ import annotations
 import numpy as np
+import math
+from itertools import zip_longest
 
 
 def compute_flat_offset(indices: tuple[int, ...], strides_elements: tuple[int, ...]) -> int:
     """
     חישוב ההיסט הלינארי (במספר איברים, לא בתים) עבור אינדקס רב-מימדי במערך C-contiguous/strided.
     """
-    # TODO 1: Validate lengths match and compute sum(idx * stride)
-    raise NotImplementedError("TODO 1: Implement compute_flat_offset")
+   # TODO 1: Validate lengths match and compute sum(idx * stride)
+
+    if len(indices) != len(strides_elements):
+        raise ValueError("indices and strides must have the same length")
+    return np.dot(indices, strides_elements)
+    
+    # raise NotImplementedError("TODO 1: Implement compute_flat_offset")
 
 
 def row_major_strides(shape: tuple[int, ...]) -> tuple[int, ...]:
@@ -52,7 +59,14 @@ def row_major_strides(shape: tuple[int, ...]) -> tuple[int, ...]:
     לדוגמה: (2, 3, 4) -> (12, 4, 1). עבור shape ריק () -> ().
     """
     # TODO 2: Compute row-major element strides from shape
-    raise NotImplementedError("TODO 2: Implement row_major_strides")
+    # 2,3,4 --> 12,4,1
+    if shape == ():
+        return shape
+
+    return tuple(math.prod(shape[i+1:]) for i in range(len(shape)))
+    # i guess it's better to reverse 'shape' and then do it in O(n)
+
+    # raise NotImplementedError("TODO 2: Implement row_major_strides")
 
 
 def broadcast_shape(shape_a: tuple[int, ...], shape_b: tuple[int, ...]) -> tuple[int, ...]:
@@ -62,7 +76,16 @@ def broadcast_shape(shape_a: tuple[int, ...], shape_b: tuple[int, ...]) -> tuple
     זרוק ValueError אם הצורות אינן תואמות ל-broadcasting.
     """
     # TODO 3: Implement broadcasting shape resolution and raise ValueError on mismatch
-    raise NotImplementedError("TODO 3: Implement broadcast_shape")
+
+    arr = []
+    for a, b in zip_longest(reversed(shape_a), reversed(shape_b), fillvalue=1):
+        if a != b and a != 1 and b != 1:
+            raise ValueError("shapes are not in the same size")
+        arr.append(max(a, b))
+    print(arr)
+    return tuple(reversed(arr))
+
+    # raise NotImplementedError("TODO 3: Implement broadcast_shape")
 
 
 def split_heads(x: np.ndarray, num_heads: int) -> np.ndarray:
@@ -71,8 +94,15 @@ def split_heads(x: np.ndarray, num_heads: int) -> np.ndarray:
     Input:  (B, T, D)
     Output: (B, num_heads, T, D // num_heads)
     """
-    # TODO 4: Validate divisibility and reshape + transpose without corrupting token order
-    raise NotImplementedError("TODO 4: Implement split_heads")
+
+    B, T, D = x.shape
+
+    if D % num_heads != 0:
+        raise ValueError ("can't split_heads of x")
+
+    x = x.reshape(B, T, num_heads, D // num_heads)
+    x = x.transpose(0, 2, 1, 3)
+    return x
 
 
 def merge_heads(x: np.ndarray) -> np.ndarray:
@@ -82,7 +112,12 @@ def merge_heads(x: np.ndarray) -> np.ndarray:
     Output: (B, T, num_heads * d_h)
     """
     # TODO 5: Transpose and reshape back to (B, T, D)
-    raise NotImplementedError("TODO 5: Implement merge_heads")
+
+    B, nh, T, dh = x.shape
+
+    x = x.transpose(0, 2, 1, 3)
+    x = x.reshape(B, T, nh * dh)
+    return x
 
 
 def batched_qkt_einsum(q: np.ndarray, k: np.ndarray) -> np.ndarray:
