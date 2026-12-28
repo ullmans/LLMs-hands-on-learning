@@ -26,7 +26,7 @@ pytest tests/m01_autograd_and_backprop/
 
 ---
 
-## עץ מבנה הפרויקט (8 מודולים, 28 תרגילים + 28 סוויטות טסטים)
+## עץ מבנה הפרויקט (8 מודולים, 30 תרגילים + 30 סוויטות טסטים)
 
 ```text
 practice_llms_by_hands/
@@ -61,7 +61,9 @@ practice_llms_by_hands/
 │   │   ├── ex01_online_softmax_and_flash_attention.py
 │   │   ├── ex02_kv_cache_and_paged_attention.py
 │   │   ├── ex03_decoding_and_speculative.py
-│   │   └── ex04_quantization_and_peft.py
+│   │   ├── ex04_quantization_and_peft.py
+│   │   ├── ex05_gpu_architecture_and_coalescing.py
+│   │   └── ex06_kernel_fusion_triton_and_cuda_graphs.py
 │   ├── m06_distributed_and_systems/
 │   │   ├── ex01_collectives_and_alpha_beta.py
 │   │   ├── ex02_ddp_and_zero_fsdp.py
@@ -79,7 +81,7 @@ practice_llms_by_hands/
     ├── m02_attention_and_transformer/        (4 test files)
     ├── m03_moe_and_modern_arch/              (3 test files)
     ├── m04_training_and_post_training/       (3 test files)
-    ├── m05_inference_and_optimizations/      (4 test files)
+    ├── m05_inference_and_optimizations/      (6 test files)
     ├── m06_distributed_and_systems/          (4 test files)
     └── m07_ai_ecosystem_and_tooling/         (4 test files)
 ```
@@ -88,7 +90,7 @@ practice_llms_by_hands/
 
 ## הרצה על CPU מול אופציות GPU בענן
 
-כל 28 התרגילים בפרויקט מתוכננים לרוץ **100% מקומית על CPU** (בלי תלות בהורדת משקולות מהרשת) בעזרת NumPy, PyTorch, `transformers`, `safetensors` ו-`pydantic`.
+כל 30 התרגילים בפרויקט מתוכננים לרוץ **100% מקומית על CPU** (בלי תלות בהורדת משקולות מהרשת) בעזרת NumPy, PyTorch, `transformers`, `safetensors` ו-`pydantic`.
 
 אם תרצה בהמשך להריץ ניסויי Throughput אמיתיים, Triton kernels או בדיקות זיכרון CUDA על GPU:
 - **Google Colab / Kaggle** — GPU T4 חינמי להרצות קצרות ומדידות השוואתיות.
