@@ -1,0 +1,23 @@
+[project]
+name = "practice-llms-by-hands"
+version = "0.1.0"
+description = "Hands-on LLM fundamentals, architectures, optimizations, distributed systems, and AI ecosystem exercises."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.1",
+    "transformers>=4.40",
+    "safetensors>=0.4",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"
