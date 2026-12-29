@@ -82,7 +82,6 @@ def broadcast_shape(shape_a: tuple[int, ...], shape_b: tuple[int, ...]) -> tuple
         if a != b and a != 1 and b != 1:
             raise ValueError("shapes are not in the same size")
         arr.append(max(a, b))
-    print(arr)
     return tuple(reversed(arr))
 
     # raise NotImplementedError("TODO 3: Implement broadcast_shape")
@@ -128,7 +127,7 @@ def batched_qkt_einsum(q: np.ndarray, k: np.ndarray) -> np.ndarray:
     Output: (B, H, T_q, T_k)
     """
     # TODO 6: Compute Q @ K^T with np.einsum
-    raise NotImplementedError("TODO 6: Implement batched_qkt_einsum")
+    return np.einsum("bhid, bhjd->bhij", q, k)
 
 
 def gqa_repeat_kv(kv: np.ndarray, num_q_heads: int) -> np.ndarray:
