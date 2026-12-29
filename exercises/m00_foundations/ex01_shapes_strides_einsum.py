@@ -138,7 +138,13 @@ def gqa_repeat_kv(kv: np.ndarray, num_q_heads: int) -> np.ndarray:
     Output: (B, num_q_heads, T, d_h)
     """
     # TODO 7: Validate num_q_heads % H_kv == 0 and expand KV heads accurately
-    raise NotImplementedError("TODO 7: Implement gqa_repeat_kv")
+
+    if not num_q_heads % kv.shape[1] == 0:
+        raise ValueError ("can't implified Grouped-Query Attention")
+
+    return np.repeat(kv, repeats = num_q_heads / kv.shape[1], axis = 1)
+
+    # raise NotImplementedError("TODO 7: Implement gqa_repeat_kv")
 
 
 def embedding_lookup_and_lm_head(
@@ -154,4 +160,16 @@ def embedding_lookup_and_lm_head(
       logits: (B, T, V) computed as x_emb @ emb_weight.T
     """
     # TODO 8: Gather embeddings and project to vocabulary logits using tied weights
-    raise NotImplementedError("TODO 8: Implement embedding_lookup_and_lm_head")
+
+        # x_emb = np.zeros((token_ids.shape[0], token_ids.shape[1], emb_weight.shape[1]))
+
+        # for b in range(token_ids.shape[0]):
+        #     for t in range(token_ids.shape[1]):
+        #         x_emb[b, t] = emb_weight[token_ids[b, t]]
+
+    x_emb = emb_weight[token_ids] # this kine does the same as the code above it, but cleaner
+
+    # logits = x_emb @ emb_weight.T
+    logits = np.einsum("btd, vd -> btv", x_emb, emb_weight) # another option  that do the same as the line above it
+
+    return x_emb, logits
