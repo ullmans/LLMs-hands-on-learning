@@ -35,6 +35,7 @@
 
 from __future__ import annotations
 from dataclasses import dataclass
+import math
 
 
 @dataclass(frozen=True)
@@ -65,7 +66,38 @@ def count_parameters(cfg: LlamaModelConfig) -> int:
     - LM Head: 0 אם tie_word_embeddings=True, אחרת V * D
     """
     # TODO 1: Compute exact parameter count
-    raise NotImplementedError("TODO 1: Implement count_parameters")
+
+    # embedding parameters
+    num_token_embedding_params = cfg.vocab_size * cfg.hidden_size
+
+    # attention parameters
+    num_q_params = cfg.hidden_size ** 2 
+    num_k_params = cfg.hidden_size * cfg.num_kv_heads * cfg.head_dim
+    num_v_params = cfg.hidden_size * cfg.num_kv_heads * cfg.head_dim
+    num_O_params = cfg.hidden_size ** 2
+
+    num_atten_params = num_q_params + num_k_params + num_v_params + num_O_params
+
+    # MLP parameters
+    num_gate_prog_params = cfg.hidden_size * cfg.intermediate_size
+    num_up_proj_params = cfg.hidden_size * cfg.intermediate_size
+    num_down_proj_params = cfg.hidden_size * cfg.intermediate_size
+
+    num_mlp_params = num_gate_prog_params + num_up_proj_params + num_down_proj_params
+
+    # norm layer
+    rmsnorm_params = cfg.hidden_size
+
+    final_rmsnorm_params = cfg.hidden_size
+
+    lm_head_params = 0 if cfg.tie_word_embeddings else cfg.hidden_size * cfg.vocab_size
+
+    all_params = num_token_embedding_params + \
+                cfg.num_layers * (num_atten_params + num_mlp_params + 2 * rmsnorm_params) + \
+                final_rmsnorm_params + \
+                lm_head_params
+
+    return all_params
 
 
 def training_static_memory_bytes(num_params: int, mixed_precision_adamw: bool = True) -> int:
@@ -80,21 +112,21 @@ def training_static_memory_bytes(num_params: int, mixed_precision_adamw: bool = 
       - משקולות (4) + גרדיאנטים (4) + m (4) + v (4) = 16 bytes/param (גם כן 16! שים לב למה ב-FP32 אין צורך בעותק master נפרד).
     """
     # TODO 2: Return exact static training memory in bytes
-    raise NotImplementedError("TODO 2: Implement training_static_memory_bytes")
-
+    return int(16 * num_params) #it's 16 anyway.
+    
 
 def kv_cache_bytes(
     cfg: LlamaModelConfig,
     batch_size: int,
     seq_len: int,
     bytes_per_element: int = 2,
-) -> int:
+    ) -> int:
     """
     גודל ה-KV-Cache בבתים עבור batch נתון באורך רצף seq_len:
     2 (עבור K וגם V) * num_layers * batch_size * seq_len * num_kv_heads * head_dim * bytes_per_element.
     """
     # TODO 3: Compute KV-cache memory footprint in bytes
-    raise NotImplementedError("TODO 3: Implement kv_cache_bytes")
+    return 2 * cfg.num_layers * batch_size * seq_len * cfg.num_kv_heads * cfg.head_dim * bytes_per_element
 
 
 def training_flops_approx(num_params: int, num_tokens: int) -> float:
@@ -103,7 +135,7 @@ def training_flops_approx(num_params: int, num_tokens: int) -> float:
     C = 6 * N * D (כאשר 2*N*D עבור Forward ו-4*N*D עבור Backward כולל weight & activation grads).
     """
     # TODO 4: Return 6 * N * D as float
-    raise NotImplementedError("TODO 4: Implement training_flops_approx")
+    return float(6 * num_params * num_tokens)
 
 
 def arithmetic_intensity(flops: float, bytes_moved: float) -> float:
@@ -111,8 +143,12 @@ def arithmetic_intensity(flops: float, bytes_moved: float) -> float:
     Arithmetic Intensity (FLOPs / Byte).
     """
     # TODO 5: Compute flops / bytes_moved (raise ValueError if bytes_moved <= 0)
-    raise NotImplementedError("TODO 5: Implement arithmetic_intensity")
+    
+    if bytes_moved <= 0:
+        raise ValueError("there are not any bytes moved")
 
+    return flops / bytes_moved
+    
 
 def is_compute_bound(
     flops: float,
@@ -125,7 +161,8 @@ def is_compute_bound(
     השווה את ה-Arithmetic Intensity מול ה-Ridge/Knee Point של החומרה (peak_flops / bandwidth).
     """
     # TODO 6: Compare arithmetic intensity against hardware ridge point
-    raise NotImplementedError("TODO 6: Implement is_compute_bound")
+
+    return True if (flops / bytes_moved) > (peak_flops_per_sec / hbm_bandwidth_bytes_per_sec) else False
 
 
 def compute_mfu(
@@ -138,7 +175,8 @@ def compute_mfu(
     (6 * num_params * tokens_per_sec) / peak_hardware_flops_per_sec.
     """
     # TODO 7: Compute MFU ratio
-    raise NotImplementedError("TODO 7: Implement compute_mfu")
+
+    return (6 * num_params * tokens_per_sec) / peak_hardware_flops_per_sec
 
 
 def chinchilla_optimal_split(compute_budget_flops: float, tokens_per_param: float = 20.0) -> tuple[float, float]:
@@ -147,4 +185,11 @@ def chinchilla_optimal_split(compute_budget_flops: float, tokens_per_param: floa
     מתוך המשוואה C = 6 * N * D וגם D = k * N, מצא את (N_opt, D_opt).
     """
     # TODO 8: Solve for (N_opt, D_opt) analytically
-    raise NotImplementedError("TODO 8: Implement chinchilla_optimal_split")
+
+
+    # c = 6nd = 6nkn -> n = sqrt(c/6k)
+    n = math.sqrt(compute_budget_flops / (6*tokens_per_param))
+
+    d = n * tokens_per_param
+    
+    return (float(n), float(d))
